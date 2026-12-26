@@ -1,5 +1,6 @@
 import { aggregatePlayerAccuracy, moveAccuracy } from './accuracy.js';
 import { classifyMove, isMaterialSacrifice } from './classify.js';
+import { generateCoachMessage, uciToSan } from './coach.js';
 import { computeWinPercentLoss, winPercentForSide } from './eval.js';
 import type { OpeningBook } from './openings.js';
 import { parsePgn } from './pgn.js';
@@ -98,6 +99,19 @@ export async function analyzeGame(
     const phase = detectGamePhase(move.fenBefore, move.ply);
 
     if (isBook) {
+      const coachMessage = generateCoachMessage({
+        san: move.san,
+        uci: move.uci,
+        color: move.color,
+        fenBefore: move.fenBefore,
+        fenAfter: move.fenAfter,
+        classification: 'book',
+        phase,
+        winPercentLoss: 0,
+        ...(openingMatch?.name !== undefined
+          ? { openingName: openingMatch.name }
+          : {}),
+      });
       const analysis: MoveAnalysis = {
         ...move,
         classification: 'book',
@@ -106,6 +120,7 @@ export async function analyzeGame(
         winPercentAfter: 50,
         winPercentLoss: 0,
         accuracy: 100,
+        coachMessage,
       };
       analyzedMoves.push(analysis);
       prevClassification = 'book';
@@ -118,7 +133,11 @@ export async function analyzeGame(
 
     const evalBefore: EngineScore = linesBefore[0]?.score ?? { type: 'cp', value: 0 };
     const evalAfter: EngineScore = linesAfter[0]?.score ?? evalBefore;
-    const bestMoveUci = linesBefore[0]?.pv[0];
+    const bestPv = linesBefore[0]?.pv;
+    const playedPv = linesAfter[0]?.pv;
+    const bestMoveUci = bestPv?.[0];
+    const bestMoveSan =
+      bestMoveUci !== undefined ? uciToSan(move.fenBefore, bestMoveUci) : undefined;
 
     const winBefore = winPercentForSide(evalBefore, move.color);
     const winAfter = winPercentForSide(evalAfter, move.color);
@@ -141,6 +160,23 @@ export async function analyzeGame(
       isSacrifice,
     });
 
+    const coachMessage = generateCoachMessage({
+      san: move.san,
+      uci: move.uci,
+      color: move.color,
+      fenBefore: move.fenBefore,
+      fenAfter: move.fenAfter,
+      classification,
+      phase,
+      winPercentLoss: winLoss,
+      ...(bestMoveUci !== undefined ? { bestMoveUci } : {}),
+      ...(bestMoveSan !== undefined ? { bestMoveSan } : {}),
+      ...(bestPv !== undefined ? { bestPv } : {}),
+      ...(playedPv !== undefined ? { playedPv } : {}),
+      evalBefore,
+      evalAfter,
+    });
+
     const analysis: MoveAnalysis = {
       ...move,
       classification,
@@ -150,8 +186,12 @@ export async function analyzeGame(
       winPercentLoss: winLoss,
       accuracy,
       ...(bestMoveUci !== undefined ? { bestMoveUci } : {}),
+      ...(bestMoveSan !== undefined ? { bestMoveSan } : {}),
+      ...(bestPv !== undefined ? { bestPv } : {}),
+      ...(playedPv !== undefined ? { playedPv } : {}),
       evalBefore,
       evalAfter,
+      coachMessage,
     };
 
     analyzedMoves.push(analysis);

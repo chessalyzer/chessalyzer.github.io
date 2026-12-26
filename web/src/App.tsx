@@ -133,7 +133,9 @@ export function App() {
               <option value={8}>8 (Fast)</option>
               <option value={10}>10 (Balanced)</option>
               <option value={12}>12 (Deep)</option>
-              <option value={14}>14 (Very Deep)</option>
+              <option value={14}>16 (Very Deep)</option>
+              <option value={20}>24 (Extremely Deep)</option>
+              <option value={30}>32 (Maximum)</option>
             </select>
           </label>
           <button
@@ -231,13 +233,21 @@ export function App() {
                     src={CLASSIFICATION_META[currentMove.classification].iconUrl}
                     alt={CLASSIFICATION_META[currentMove.classification].label}
                   />
-                  <span>
-                    <strong>{currentMove.san}</strong> is{' '}
-                    {CLASSIFICATION_META[currentMove.classification].label}
-                    {currentMove.bestMoveUci && currentMove.bestMoveUci !== currentMove.uci
-                      ? ` (Best: ${currentMove.bestMoveUci})`
-                      : ''}
-                  </span>
+                  <div className="coach-text">
+                    <div className="coach-message">
+                      {currentMove.coachMessage ?? (
+                        <>
+                          <strong>{currentMove.san}</strong> is{' '}
+                          {CLASSIFICATION_META[currentMove.classification].label}
+                          {currentMove.bestMoveSan && currentMove.bestMoveSan !== currentMove.san
+                            ? ` (Best: ${currentMove.bestMoveSan})`
+                            : currentMove.bestMoveUci && currentMove.bestMoveUci !== currentMove.uci
+                              ? ` (Best: ${currentMove.bestMoveUci})`
+                              : ''}
+                        </>
+                      )}
+                    </div>
+                  </div>
                 </div>
               )}
 

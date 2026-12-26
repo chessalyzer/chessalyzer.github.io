@@ -15,7 +15,13 @@ export class WasmStockfishAdapter implements EngineAdapter {
   async init(): Promise<void> {
     if (this.worker) return;
 
-    const worker = new Worker('./stockfish/stockfish-19-lite-single.js');
+    const canUseThreads =
+      typeof SharedArrayBuffer !== 'undefined' && Boolean(globalThis.crossOriginIsolated);
+    const workerPath = canUseThreads
+      ? './stockfish/stockfish-19-lite.js'
+      : './stockfish/stockfish-19-lite-single.js';
+
+    const worker = new Worker(workerPath);
     worker.onmessage = (event: MessageEvent<unknown>) => {
       const text = String(event.data);
       for (const line of text.split(/\r?\n/)) {
@@ -29,6 +35,10 @@ export class WasmStockfishAdapter implements EngineAdapter {
 
     this.worker = worker;
     await this.sendAndWait('uci', (line) => line === 'uciok');
+    if (canUseThreads) {
+      const threads = Math.max(1, Math.min(8, navigator.hardwareConcurrency || 2));
+      this.send(`setoption name Threads value ${threads}`);
+    }
     await this.sendAndWait('isready', (line) => line === 'readyok');
   }
 

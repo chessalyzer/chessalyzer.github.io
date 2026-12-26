@@ -75,8 +75,12 @@ export interface MoveAnalysis extends ParsedMove {
   winPercentLoss: number;
   accuracy: number;
   bestMoveUci?: string;
+  bestMoveSan?: string;
+  bestPv?: string[];
+  playedPv?: string[];
   evalBefore?: EngineScore;
   evalAfter?: EngineScore;
+  coachMessage?: string;
 }
 
 export interface PlayerSummary {

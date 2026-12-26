@@ -17,5 +17,16 @@ export {
 export { detectGamePhase } from './phase.js';
 export { moveAccuracy, aggregatePlayerAccuracy } from './accuracy.js';
 export { classifyMove, isMaterialSacrifice, type ClassifyMoveInput } from './classify.js';
+export {
+  uciToSan,
+  pvToSan,
+  simulatePvMaterialDelta,
+  detectFork,
+  detectMotifs,
+  generateCoachMessage,
+  type CoachMessageInput,
+  type CoachMotifs,
+  type PvMaterialResult,
+} from './coach.js';
 export { analyzeGame, type AnalyzeGameOptions } from './analyzer.js';
 export { exportAnnotatedPgn } from './export-pgn.js';
